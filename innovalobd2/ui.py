@@ -372,15 +372,16 @@ class InnovalApp(tk.Tk):
 
         ttk.Label(
             body,
-            text="Cavo tra l'adattatore PEAK e la presa OBD-II",
+            text="Cavo tra l'adattatore PEAK e la presa OBD-II — Audi A4 B9",
             font=("Segoe UI", 13, "bold"),
         ).pack(anchor="w", pady=(2, 4))
         ttk.Label(
             body,
             text=(
-                "PCAN-Cable OBD-2, codice IPEK-003004: presa D-Sub a 9 poli e spina OBD-II, "
-                "lunghezza 1,0 m, senza resistenze di terminazione. "
-                "PEAK collega di fabbrica solo le due linee CAN."
+                "Per costruire il cavo: D-Sub pin 7 verso OBD pin 6 (CAN-High) e "
+                "D-Sub pin 2 verso OBD pin 14 (CAN-Low). "
+                "Sulla A4 B9 la diagnosi CAN usa questi due pin. "
+                "Il pin 16 è +12 V e non va collegato al PEAK, che si alimenta dalla USB."
             ),
             wraplength=1080,
             justify="left",
@@ -388,7 +389,7 @@ class InnovalApp(tk.Tk):
 
         image_card = tk.Frame(body, bg=PANEL, highlightbackground=CARD_BORDER, highlightthickness=1)
         image_card.pack(fill="x", pady=(0, 10))
-        self._pinout_photo = self._load_pinout_image(560)
+        self._pinout_photo = self._load_pinout_image(980)
         if self._pinout_photo is None:
             tk.Label(
                 image_card,
@@ -402,9 +403,9 @@ class InnovalApp(tk.Tk):
         tk.Label(
             image_card,
             text=(
-                "Presa OBD-II del veicolo, vista frontale: fila alta pin 1–8, fila bassa pin 9–16. "
-                "Il cavo PEAK usa solo il pin 6, CAN High, e il pin 14, CAN Low. "
-                "Massa, alimentazione e gli altri segnali della presa non sono collegati da questo cavo."
+                "A sinistra il D-Sub del PEAK: pin 7 CAN-High e pin 2 CAN-Low. "
+                "A destra la tua immagine della presa OBD-II: cerchio arancione sul pin 6, cerchio blu sul pin 14. "
+                "Massa e alimentazione della presa restano fuori da questo cavo."
             ),
             bg=PANEL,
             fg=MUTED,
@@ -461,7 +462,7 @@ class InnovalApp(tk.Tk):
         ).pack(anchor="w", padx=12, pady=10)
 
     def _load_pinout_image(self, max_width: int):
-        path = Path(__file__).resolve().parent / "assets" / "presa-obd2.png"
+        path = Path(__file__).resolve().parent / "assets" / "collegamento-peak-a4b9.png"
         if not path.is_file():
             return None
         try:

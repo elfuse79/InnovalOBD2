@@ -31,7 +31,7 @@ Poi:
 3. Scheda **Allarmi** per leggere i codici memorizzati e in attesa. **Cancella codici** chiede conferma.
 4. Scheda **Dati motore** per i valori live.
 5. Scheda **Grafici e registrazione** per registrare, vedere il grafico e salvare grafico e dati nei file scelti.
-6. Scheda **Cavo OBD-II** per l'immagine e la tabella del pinout tra l'adattatore PEAK e la presa del veicolo.
+6. Scheda **Cavo OBD-II** per il collegamento da costruire tra il PEAK e la presa OBD-II, con l'immagine del connettore e la tabella dei pin.
 
 La **modalità simulazione** è separata e marcata in arancione. Serve a provare l'interfaccia senza auto. I suoi numeri non sono dati del veicolo.
 
@@ -62,4 +62,4 @@ PEAK assegna di fabbrica solo le linee CAN:
 | Massa | 3 e 6 sull'adattatore | 4 e 5 sulla presa del veicolo | Non collegata da PEAK su questo cavo |
 | Alimentazione | 1 sull'adattatore, opzionale e non assegnato alla consegna | 16 sulla presa del veicolo | Non collegata da PEAK su questo cavo |
 
-Gli altri contatti della spina OBD sono montati, ma PEAK non li assegna. Nella scheda **Cavo OBD-II** l'immagine mostra la presa del veicolo. La tabella dice quali pin il cavo PEAK collega davvero: pin 6 e pin 14.
+Gli altri contatti della spina OBD sono montati, ma PEAK non li assegna. Nella scheda **Cavo OBD-II** l'immagine mostra il D-Sub del PEAK e la presa OBD-II, con i pin 6 e 14 segnati. Sulla Audi A4 B9 la diagnosi CAN usa questi due pin: D-Sub 7 verso OBD 6, D-Sub 2 verso OBD 14. Il pin 16 resta +12 V della presa e non si collega al PEAK. La tabella riporta gli stessi due fili.
