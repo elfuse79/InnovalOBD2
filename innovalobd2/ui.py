@@ -388,7 +388,7 @@ class InnovalApp(tk.Tk):
 
         image_card = tk.Frame(body, bg=PANEL, highlightbackground=CARD_BORDER, highlightthickness=1)
         image_card.pack(fill="x", pady=(0, 10))
-        self._pinout_photo = self._load_pinout_image(700)
+        self._pinout_photo = self._load_pinout_image(560)
         if self._pinout_photo is None:
             tk.Label(
                 image_card,
@@ -402,8 +402,9 @@ class InnovalApp(tk.Tk):
         tk.Label(
             image_card,
             text=(
-                "D-Sub: vista dei pin del connettore maschio dell'adattatore PEAK. "
-                "OBD-II: vista frontale della presa sul veicolo, fila alta pin 1–8, fila bassa pin 9–16."
+                "Presa OBD-II del veicolo, vista frontale: fila alta pin 1–8, fila bassa pin 9–16. "
+                "Il cavo PEAK usa solo il pin 6, CAN High, e il pin 14, CAN Low. "
+                "Massa, alimentazione e gli altri segnali della presa non sono collegati da questo cavo."
             ),
             bg=PANEL,
             fg=MUTED,
@@ -460,7 +461,7 @@ class InnovalApp(tk.Tk):
         ).pack(anchor="w", padx=12, pady=10)
 
     def _load_pinout_image(self, max_width: int):
-        path = Path(__file__).resolve().parent / "assets" / "cavo-peak-obd2.png"
+        path = Path(__file__).resolve().parent / "assets" / "presa-obd2.png"
         if not path.is_file():
             return None
         try:

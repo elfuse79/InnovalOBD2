@@ -62,4 +62,4 @@ PEAK assegna di fabbrica solo le linee CAN:
 | Massa | 3 e 6 sull'adattatore | 4 e 5 sulla presa del veicolo | Non collegata da PEAK su questo cavo |
 | Alimentazione | 1 sull'adattatore, opzionale e non assegnato alla consegna | 16 sulla presa del veicolo | Non collegata da PEAK su questo cavo |
 
-Gli altri contatti della spina OBD sono montati, ma PEAK non li assegna. L'immagine e la tabella completa sono nella scheda **Cavo OBD-II**.
+Gli altri contatti della spina OBD sono montati, ma PEAK non li assegna. Nella scheda **Cavo OBD-II** l'immagine mostra la presa del veicolo. La tabella dice quali pin il cavo PEAK collega davvero: pin 6 e pin 14.
