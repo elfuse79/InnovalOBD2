@@ -31,6 +31,7 @@ Poi:
 3. Scheda **Allarmi** per leggere i codici memorizzati e in attesa. **Cancella codici** chiede conferma.
 4. Scheda **Dati motore** per i valori live.
 5. Scheda **Grafici e registrazione** per registrare, vedere il grafico e salvare grafico e dati nei file scelti.
+6. Scheda **Cavo OBD-II** per l'immagine e la tabella del pinout tra l'adattatore PEAK e la presa del veicolo.
 
 La **modalità simulazione** è separata e marcata in arancione. Serve a provare l'interfaccia senza auto. I suoi numeri non sono dati del veicolo.
 
@@ -47,3 +48,18 @@ L'OBD-II standard non fornisce ogni grandezza su ogni auto. InnovalOBD2 usa solo
 | Pressione olio motore | Nessun PID standard | L'app non usa PID del costruttore e non inventa il valore |
 
 Il collegamento prova CAN 11 bit e 29 bit a 500 kbit/s e 250 kbit/s, i casi più comuni per OBD-II su CAN.
+
+## Cavo PEAK e presa OBD-II
+
+Il cavo previsto è il **PCAN-Cable OBD-2** (IPEK-003004): connettore D-Sub a 9 poli verso l'adattatore e spina OBD-II verso il veicolo, 1,0 m, senza resistenze di terminazione.
+
+PEAK assegna di fabbrica solo le linee CAN:
+
+| Segnale | Pin D-Sub PEAK | Pin OBD-II | Sul cavo |
+| --- | --- | --- | --- |
+| CAN-High | 7 | 6 | Collegato |
+| CAN-Low | 2 | 14 | Collegato |
+| Massa | 3 e 6 sull'adattatore | 4 e 5 sulla presa del veicolo | Non collegata da PEAK su questo cavo |
+| Alimentazione | 1 sull'adattatore, opzionale e non assegnato alla consegna | 16 sulla presa del veicolo | Non collegata da PEAK su questo cavo |
+
+Gli altri contatti della spina OBD sono montati, ma PEAK non li assegna. L'immagine e la tabella completa sono nella scheda **Cavo OBD-II**.
