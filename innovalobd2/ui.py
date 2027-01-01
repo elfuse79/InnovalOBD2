@@ -12,7 +12,7 @@ from tkinter import filedialog, messagebox, ttk
 from innovalobd2.decode import UNAVAILABLE, SignalReading, describe_dtc
 from innovalobd2.obd_client import ObdClient
 from innovalobd2.pcan_basic import PcanBasic
-from innovalobd2.recorder import SIGNAL_ORDER, SessionRecorder
+from innovalobd2.recorder import SIGNAL_ORDER, SessionRecorder, chart_limits
 from innovalobd2.simulator import DemoSource
 
 try:
@@ -324,7 +324,7 @@ class InnovalApp(tk.Tk):
 
         self.figure = Figure(figsize=(10, 6.4), dpi=100, facecolor=BG)
         self.chart_axes = self.figure.subplots(5, 1, sharex=True)
-        self.figure.subplots_adjust(left=0.08, right=0.98, top=0.92, bottom=0.08, hspace=0.55)
+        self.figure.subplots_adjust(left=0.12, right=0.98, top=0.92, bottom=0.08, hspace=0.55)
         self.chart_canvas = FigureCanvasTkAgg(self.figure, master=self.tab_chart)
         self.chart_canvas.get_tk_widget().pack(fill="both", expand=True, padx=8, pady=(0, 8))
         self._redraw_chart()
@@ -752,15 +752,17 @@ class InnovalApp(tk.Tk):
                     ys.append(reading.value)
             if ys:
                 axis.plot(xs, ys, color="#0f5c4c", linewidth=1.4)
+                axis.set_ylim(*chart_limits(ys))
                 axis.set_title(label, loc="left", fontsize=9)
             else:
                 axis.set_title(f"{label} — nessun dato", loc="left", fontsize=9)
+                axis.set_yticks([])
         self.chart_axes[-1].set_xlabel("Tempo (s)", fontsize=8)
         title = "Andamento registrato"
         if self.recorder.mode == "simulazione" or self.mode == "simulazione":
             title += " — SIMULAZIONE, dati non reali"
         self.figure.suptitle(title, fontsize=11)
-        self.figure.subplots_adjust(left=0.08, right=0.98, top=0.92, bottom=0.08, hspace=0.55)
+        self.figure.subplots_adjust(left=0.12, right=0.98, top=0.92, bottom=0.08, hspace=0.55)
         self.chart_canvas.draw_idle()
 
     def _fill_dtcs(self, stored: list[str], pending: list[str], error: str, simulated: bool) -> None:

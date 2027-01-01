@@ -30,7 +30,7 @@ Poi:
 2. Scheda **Collegamento**, pulsante **Collega adattatore**.
 3. Scheda **Allarmi** per leggere i codici memorizzati e in attesa. **Cancella codici** chiede conferma.
 4. Scheda **Dati motore** per i valori live.
-5. Scheda **Grafici e registrazione** per registrare, vedere il grafico e salvare grafico e dati nei file scelti.
+5. Scheda **Grafici e registrazione** per registrare, vedere il grafico e salvare grafico e dati nei file scelti. Gli assi seguono i valori registrati: giri, coppia, pressioni e temperatura possono essere maggiori di 1 e, dove il segnale lo consente, minori di 0.
 6. Scheda **Cavo OBD-II** per il collegamento da costruire tra il PEAK e la presa OBD-II, con l'immagine del connettore e la tabella dei pin.
 
 La **modalità simulazione** è separata e marcata in arancione. Serve a provare l'interfaccia senza auto. I suoi numeri non sono dati del veicolo.
