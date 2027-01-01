@@ -6,12 +6,13 @@ import queue
 import threading
 import time
 import tkinter as tk
+from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from innovalobd2.decode import UNAVAILABLE, SignalReading, describe_dtc
 from innovalobd2.obd_client import ObdClient
 from innovalobd2.pcan_basic import PcanBasic
-from innovalobd2.recorder import SIGNAL_ORDER, SessionRecorder
+from innovalobd2.recorder import SIGNAL_ORDER, SessionRecorder, chart_limits
 from innovalobd2.simulator import DemoSource
 
 try:
@@ -130,15 +131,18 @@ class InnovalApp(tk.Tk):
         self.tab_alarm = ttk.Frame(self.notebook)
         self.tab_live = ttk.Frame(self.notebook)
         self.tab_chart = ttk.Frame(self.notebook)
+        self.tab_pinout = ttk.Frame(self.notebook)
         self.notebook.add(self.tab_link, text="Collegamento")
         self.notebook.add(self.tab_alarm, text="Allarmi")
         self.notebook.add(self.tab_live, text="Dati motore")
         self.notebook.add(self.tab_chart, text="Grafici e registrazione")
+        self.notebook.add(self.tab_pinout, text="Cavo OBD-II")
 
         self._build_link_tab()
         self._build_alarm_tab()
         self._build_live_tab()
         self._build_chart_tab()
+        self._build_pinout_tab()
 
     def _build_link_tab(self) -> None:
         card = tk.Frame(self.tab_link, bg=PANEL, highlightbackground=CARD_BORDER, highlightthickness=1)
@@ -320,10 +324,161 @@ class InnovalApp(tk.Tk):
 
         self.figure = Figure(figsize=(10, 6.4), dpi=100, facecolor=BG)
         self.chart_axes = self.figure.subplots(5, 1, sharex=True)
-        self.figure.subplots_adjust(left=0.08, right=0.98, top=0.92, bottom=0.08, hspace=0.55)
+        self.figure.subplots_adjust(left=0.12, right=0.98, top=0.92, bottom=0.08, hspace=0.55)
         self.chart_canvas = FigureCanvasTkAgg(self.figure, master=self.tab_chart)
         self.chart_canvas.get_tk_widget().pack(fill="both", expand=True, padx=8, pady=(0, 8))
         self._redraw_chart()
+
+    def _build_pinout_tab(self) -> None:
+        outer = ttk.Frame(self.tab_pinout)
+        outer.pack(fill="both", expand=True, padx=8, pady=8)
+
+        canvas = tk.Canvas(outer, bg=BG, highlightthickness=0)
+        scroll = ttk.Scrollbar(outer, orient="vertical", command=canvas.yview)
+        canvas.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right", fill="y")
+        canvas.pack(side="left", fill="both", expand=True)
+
+        body = ttk.Frame(canvas)
+        window_id = canvas.create_window((0, 0), window=body, anchor="nw")
+
+        def _sync_scroll(_event=None) -> None:
+            canvas.configure(scrollregion=canvas.bbox("all"))
+            canvas.itemconfigure(window_id, width=canvas.winfo_width())
+
+        body.bind("<Configure>", _sync_scroll)
+        canvas.bind("<Configure>", _sync_scroll)
+
+        def _wheel(event) -> None:
+            if getattr(event, "delta", 0):
+                canvas.yview_scroll(int(-event.delta / 120), "units")
+            elif getattr(event, "num", None) == 4:
+                canvas.yview_scroll(-1, "units")
+            elif getattr(event, "num", None) == 5:
+                canvas.yview_scroll(1, "units")
+
+        def _bind_wheel(_event=None) -> None:
+            canvas.bind_all("<MouseWheel>", _wheel)
+            canvas.bind_all("<Button-4>", _wheel)
+            canvas.bind_all("<Button-5>", _wheel)
+
+        def _unbind_wheel(_event=None) -> None:
+            canvas.unbind_all("<MouseWheel>")
+            canvas.unbind_all("<Button-4>")
+            canvas.unbind_all("<Button-5>")
+
+        canvas.bind("<Enter>", _bind_wheel)
+        canvas.bind("<Leave>", _unbind_wheel)
+
+        ttk.Label(
+            body,
+            text="Cavo tra l'adattatore PEAK e la presa OBD-II — Audi A4 B9",
+            font=("Segoe UI", 13, "bold"),
+        ).pack(anchor="w", pady=(2, 4))
+        ttk.Label(
+            body,
+            text=(
+                "Per costruire il cavo: D-Sub pin 7 verso OBD pin 6 (CAN-High) e "
+                "D-Sub pin 2 verso OBD pin 14 (CAN-Low). "
+                "Sulla A4 B9 la diagnosi CAN usa questi due pin. "
+                "Il pin 16 è +12 V e non va collegato al PEAK, che si alimenta dalla USB."
+            ),
+            wraplength=1080,
+            justify="left",
+        ).pack(anchor="w", pady=(0, 8))
+
+        image_card = tk.Frame(body, bg=PANEL, highlightbackground=CARD_BORDER, highlightthickness=1)
+        image_card.pack(fill="x", pady=(0, 10))
+        self._pinout_photo = self._load_pinout_image(980)
+        if self._pinout_photo is None:
+            tk.Label(
+                image_card,
+                text="Immagine del cavo non trovata.",
+                bg=PANEL,
+                fg=DANGER,
+                font=("Segoe UI", 11),
+            ).pack(anchor="w", padx=12, pady=12)
+        else:
+            tk.Label(image_card, image=self._pinout_photo, bg=PANEL).pack(padx=8, pady=8)
+        tk.Label(
+            image_card,
+            text=(
+                "A sinistra il D-Sub del PEAK: pin 7 CAN-High e pin 2 CAN-Low. "
+                "A destra la tua immagine della presa OBD-II: cerchio arancione sul pin 6, cerchio blu sul pin 14. "
+                "Massa e alimentazione della presa restano fuori da questo cavo."
+            ),
+            bg=PANEL,
+            fg=MUTED,
+            font=("Segoe UI", 9),
+            wraplength=1040,
+            justify="left",
+        ).pack(anchor="w", padx=12, pady=(0, 10))
+
+        ttk.Label(body, text="Pinout del cavo", font=("Segoe UI", 12, "bold")).pack(anchor="w", pady=(4, 4))
+        cable = ttk.Treeview(
+            body,
+            columns=("segnale", "dsub", "obd", "stato"),
+            show="headings",
+            height=9,
+        )
+        cable.heading("segnale", text="Segnale")
+        cable.heading("dsub", text="Pin D-Sub PEAK")
+        cable.heading("obd", text="Pin OBD-II")
+        cable.heading("stato", text="Sul cavo di fabbrica")
+        cable.column("segnale", width=220, anchor="w")
+        cable.column("dsub", width=160, anchor="center")
+        cable.column("obd", width=140, anchor="center")
+        cable.column("stato", width=420, anchor="w")
+        rows = (
+            ("CAN-High", "7", "6", "Collegato: D-Sub 7 verso OBD 6"),
+            ("CAN-Low", "2", "14", "Collegato: D-Sub 2 verso OBD 14"),
+            ("Massa CAN dell'adattatore", "3 e 6", "—", "Non collegata da PEAK su questo cavo"),
+            ("Alimentazione adattatore", "1", "—", "Non collegata. Pin 1 opzionale, non assegnato alla consegna"),
+            ("Pin liberi sull'adattatore", "4, 5, 8, 9", "—", "Non collegati sul PCAN-USB FD"),
+            ("Massa telaio del veicolo", "—", "4", "Presente sulla presa OBD, non assegnata da PEAK"),
+            ("Massa segnale del veicolo", "—", "5", "Presente sulla presa OBD, non assegnata da PEAK"),
+            ("+12 V del veicolo", "—", "16", "Presente sulla presa OBD, non assegnata da PEAK"),
+            ("Altri contatti OBD-II", "—", "1–3, 7–13, 15", "Montati nella spina, non assegnati da PEAK"),
+        )
+        for row in rows:
+            cable.insert("", "end", values=row)
+        cable.pack(fill="x", pady=(0, 8))
+
+        note = tk.Frame(body, bg=PANEL, highlightbackground=CARD_BORDER, highlightthickness=1)
+        note.pack(fill="x", pady=(0, 12))
+        tk.Label(
+            note,
+            text=(
+                "Sull'adattatore PCAN-USB FD il pin D-Sub 2 è CAN-Low e il pin 7 è CAN-High. "
+                "I pin 3 e 6 sono massa dell'adattatore, ma il cavo PEAK non li porta alla presa OBD-II. "
+                "PEAK indica che tutti i 16 contatti della spina OBD sono montati e si possono assegnare a piacere: "
+                "di fabbrica restano collegati solo il pin 6 e il pin 14."
+            ),
+            bg=PANEL,
+            fg=INK,
+            font=("Segoe UI", 10),
+            wraplength=1040,
+            justify="left",
+        ).pack(anchor="w", padx=12, pady=10)
+
+    def _load_pinout_image(self, max_width: int):
+        path = Path(__file__).resolve().parent / "assets" / "collegamento-peak-a4b9.png"
+        if not path.is_file():
+            return None
+        try:
+            from PIL import Image, ImageTk
+
+            image = Image.open(path)
+            if image.width > max_width:
+                height = max(1, int(image.height * max_width / image.width))
+                image = image.resize((max_width, height), Image.Resampling.LANCZOS)
+            return ImageTk.PhotoImage(image)
+        except Exception:
+            photo = tk.PhotoImage(file=str(path))
+            factor = max(1, (photo.width() + max_width - 1) // max_width)
+            if factor > 1:
+                photo = photo.subsample(factor, factor)
+            return photo
 
     def refresh_adapter_status(self) -> None:
         if self.mode == "simulazione":
@@ -597,15 +752,17 @@ class InnovalApp(tk.Tk):
                     ys.append(reading.value)
             if ys:
                 axis.plot(xs, ys, color="#0f5c4c", linewidth=1.4)
+                axis.set_ylim(*chart_limits(ys))
                 axis.set_title(label, loc="left", fontsize=9)
             else:
                 axis.set_title(f"{label} — nessun dato", loc="left", fontsize=9)
+                axis.set_yticks([])
         self.chart_axes[-1].set_xlabel("Tempo (s)", fontsize=8)
         title = "Andamento registrato"
         if self.recorder.mode == "simulazione" or self.mode == "simulazione":
             title += " — SIMULAZIONE, dati non reali"
         self.figure.suptitle(title, fontsize=11)
-        self.figure.subplots_adjust(left=0.08, right=0.98, top=0.92, bottom=0.08, hspace=0.55)
+        self.figure.subplots_adjust(left=0.12, right=0.98, top=0.92, bottom=0.08, hspace=0.55)
         self.chart_canvas.draw_idle()
 
     def _fill_dtcs(self, stored: list[str], pending: list[str], error: str, simulated: bool) -> None:

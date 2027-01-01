@@ -18,6 +18,17 @@ SIGNAL_ORDER = (
 )
 
 
+def chart_limits(values: list[float]) -> tuple[float, float]:
+    """Limiti dell'asse verticale. I valori possono stare sotto 0 e sopra 1."""
+    low = min(values)
+    high = max(values)
+    if low == high:
+        pad = max(abs(low) * 0.05, 0.5)
+        return low - pad, high + pad
+    pad = (high - low) * 0.08
+    return low - pad, high + pad
+
+
 @dataclass
 class Sample:
     elapsed_s: float
@@ -90,10 +101,11 @@ class SessionRecorder:
             axis.grid(True, alpha=0.35)
             if values:
                 axis.plot(xs, values, color="#0b6e4f", linewidth=1.6)
+                axis.set_ylim(*chart_limits(values))
                 axis.set_title(label, loc="left", fontsize=10)
             else:
                 axis.set_title(f"{label} — l'ECU non ha fornito il valore", loc="left", fontsize=10)
-                axis.set_ylim(0, 1)
+                axis.set_yticks([])
                 axis.text(
                     0.5,
                     0.5,

@@ -14,7 +14,7 @@ from innovalobd2.decode import (
 from innovalobd2.isotp import IsoTpReassembler, physical_request_id, single_frame
 from innovalobd2.obd_client import ObdClient
 from innovalobd2.pcan_basic import PcanBasic
-from innovalobd2.recorder import SessionRecorder
+from innovalobd2.recorder import SessionRecorder, chart_limits
 from innovalobd2.simulator import DemoSource
 
 
@@ -96,6 +96,14 @@ class SeparationTests(unittest.TestCase):
         readings = demo.read_live()
         self.assertEqual(readings["oil"].source, "simulazione")
         self.assertIsNotNone(readings["rpm"].value)
+
+    def test_chart_limits_include_values_outside_zero_one(self):
+        low, high = chart_limits([-18.0, 210.0])
+        self.assertLess(low, -18.0)
+        self.assertGreater(high, 210.0)
+        cold_low, cold_high = chart_limits([-12.0, 4.0])
+        self.assertLess(cold_low, 0.0)
+        self.assertGreater(cold_high, 1.0)
 
     def test_chart_and_csv(self):
         import os
